@@ -52,9 +52,9 @@ while True:
 
             h,w,c= frame.shape # height,width and color channel 
             
-            for lm in hand_landmarks: #Draw Landmarks 
-                cx= int(lm.x * w) #Coordinates of landmarks in x-axis
-                cy=int(lm.y * h) #Coordinates of landmarks in y-axis    
+            index_tip= hand_landmarks[8]
+                cx= int(index_tip.x * w) #Coordinates of landmarks in x-axis
+                cy=int(index_tip.y * h) #Coordinates of landmarks in y-axis    
                 cv2.circle(frame,(cx,cy),8,(124,200,5),-1)#Draw circles in the handlandmarks with coordinates (cx,cy)
         cv2.putText(frame,f'Fingers:{finger_count}',(10,30),cv2.FONT_HERSHEY_DUPLEX,1,(23,35,255),2)
 
