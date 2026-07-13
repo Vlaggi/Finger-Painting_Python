@@ -57,6 +57,16 @@ cvui.init(windowName)
 cap=cv2.VideoCapture(0)
 isMenuClosed = True #Variable to check whether the Menu is enabled or not
 
+#-------------------
+#Variable Initialization out of the While Loop
+#-------------------
+btn_x = int(SCREEN_W * 0.95) #Button coordinates 
+btn1_y = int(SCREEN_H * 0.01)
+btn2_y = int(SCREEN_H * 0.95)
+winTopLeftX = int(SCREEN_W * 0.8) #Coordinate of the top left corner of the window, parameter for .window method
+win_w = int(SCREEN_W * 0.20) #window size
+win_h = int(SCREEN_H)
+
 while True:
     ret,frame=cap.read()
     if not ret:
@@ -66,13 +76,6 @@ while True:
     frame=cv2.flip(frame,1) #flips the camera left to right
     rgb=cv2.cvtColor(frame,cv2.COLOR_BGR2RGB) #numpy array
     mp_Image=mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb) 
-
-    btn_x = int(SCREEN_W * 0.95) #Button coordinates 
-    btn1_y = int(SCREEN_H * 0.01)
-    btn2_y = int(SCREEN_H * 0.95)
-    winTopLeftX = int(SCREEN_W * 0.8) #Coordinate of the top left corner of the window, parameter for .window method
-    win_w = int(SCREEN_W * 0.20) #window size
-    win_h = int(SCREEN_H)
 
     if isMenuClosed:
         if cvui.button(frame, btn_x, btn1_y, 'Open Menu'): #Button Creation 
