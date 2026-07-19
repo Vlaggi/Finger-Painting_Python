@@ -18,9 +18,9 @@ options = vision.HandLandmarkerOptions(base_options=base_options,
                                        num_hands=1,
                                        running_mode=vision.RunningMode.IMAGE,
                                        #result_callback=track_callback, 
-                                       min_hand_detection_confidence=0.5,
-                                       min_hand_presence_confidence=0.5,   
-                                       min_tracking_confidence=0.5)
+                                       min_hand_detection_confidence=0.8,
+                                       min_hand_presence_confidence=0.8,   
+                                       min_tracking_confidence=0.7)
 
 landmarker=vision.HandLandmarker.create_from_options(options)
 
@@ -71,12 +71,14 @@ cv2.setWindowProperty(windowName, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN
 #--------------------
 cvui.init(windowName)
 cap=cv2.VideoCapture(0, cv2.CAP_DSHOW) #second parameter added for acceleration of camera launch
+canvas= None 
+previous_x , previous_y = None, None
 
 #-------------------
 #Variable Initialization out of the While Loop
 #-------------------
 btn_x = SCREEN_W - 130 #Button coordinates 
-btn1_y = int(SCREEN_H * 0.11)
+btn1_y = int(SCREEN_H * 0.11) - 30
 btn2_y = SCREEN_H - 50
 winTopLeftX = int(SCREEN_W * 0.8) #Coordinate of the top left corner of the window, parameter for .window method
 win_w = int(SCREEN_W) #window size
@@ -89,7 +91,7 @@ frame2 = np.zeros((SCREEN_H, SCREEN_W, 3), dtype=np.uint8) #creation of blank fr
 
 while True:
     ret,frame=cap.read()
-
+    
     if not ret:
         frame2[:]=(128,128,128)
         cvui.text(frame2, int(SCREEN_W/3 + 20), int(SCREEN_H/2), 'No camera feed detected. Please make sure your camera is connected properly.', 0.6, 0xff0000)
@@ -105,26 +107,28 @@ while True:
     frame=cv2.resize(frame, (SCREEN_W, SCREEN_H)) #resizing the frame according to monitor resolution and not capture res
     frame=cv2.flip(frame,1) #flips the camera left to right
     rgb=cv2.cvtColor(frame,cv2.COLOR_BGR2RGB) #numpy array
+    if canvas is None:
+        canvas=frame.copy()*0
     mp_Image=mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb) 
 
     if isMenuClosed:
-        if cvui.button(frame, btn_x, btn1_y, 'Open Menu'): #Button Creation 
+        if cvui.button(rgb, btn_x, btn1_y, 'Open Menu'): #Button Creation 
              isMenuClosed = False #When the button is clicked the variable changes from false to true so the menu opens on line
 
     else:
-         cvui.window(frame, 0, 0, win_w, win_h, 'Options Menu') #Menu window creation
+         cvui.window(rgb, 0, 0, win_w, win_h, 'Options Menu') #Menu window creation
          if not isScanning:
-            if cvui.button(frame, btn_x - 250, btn1_y, 'Toggle Scanning: Off'):
+            if cvui.button(rgb, btn_x - 250, btn1_y, 'Toggle Scanning: Off'):
                  isScanning = True
                  isMenuClosed = True
 
          else:
-             if cvui.button(frame, btn_x - 250, btn1_y, 'Toggle Scanning: On'):
+             if cvui.button(rgb, btn_x - 250, btn1_y, 'Toggle Scanning: On'):
                  isScanning = False
                  isMenuClosed = True
 
-             if cvui.button(frame, btn_x - 250, btn1_y - 35, 'Scan'): #usage of kmeans algorithm to extract visible colors within the scanning rectangle using three color channels (rgb)
-                scanFrame = frame[int(SCREEN_H * 0.5) : int(SCREEN_H * 0.9), int(SCREEN_W * 0.78) : int(SCREEN_W * 0.92)]
+             if cvui.button(rgb, btn_x - 250, btn1_y - 35, 'Scan'): #usage of kmeans algorithm to extract visible colors within the scanning rectangle using three color channels (rgb)
+                scanFrame = rgb[int(SCREEN_H * 0.5) : int(SCREEN_H * 0.9), int(SCREEN_W * 0.78) : int(SCREEN_W * 0.92)]
                 pixelData = scanFrame.reshape((-1,3))
                 pixelData = np.float32(pixelData)
                 criteria = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_COUNT, 10, 1.0)
@@ -136,28 +140,29 @@ while True:
                     colors.append(np.uint8(c))
                     colorTuple = (int(c[0]), int(c[1]), int(c[2]))
                     scannedColors.append(colorTuple)
+                isScanning = False
 
          for i, color_tuple in enumerate(scannedColors): #creation of the color palette using rectangles and interactive areas that are responsive to clicks
             if i%2 == 0:
-                cv2.rectangle(frame, (int(SCREEN_W * 0.1 + i*120), int(SCREEN_H*0.05 - 20)), (int(SCREEN_W*0.12 + i*120), int(SCREEN_H*0.08 - 20)), color_tuple, -1)
+                cv2.rectangle(rgb, (int(SCREEN_W * 0.1 + i*120), int(SCREEN_H*0.05 - 20)), (int(SCREEN_W*0.12 + i*120), int(SCREEN_H*0.08 - 20)), color_tuple, -1)
                 if cvui.iarea(int(SCREEN_W * 0.1 + i*120), int(SCREEN_H*0.05 - 20), int((SCREEN_W*0.12 + i*120) - (SCREEN_W * 0.1 + i*120)), int((SCREEN_H*0.08 - 20) - (SCREEN_H*0.05 - 20))) == cvui.CLICK:
                     selectedC = i
             else:
-                cv2.rectangle(frame, (int(SCREEN_W * 0.1 + (i-1)*120), int(SCREEN_H*0.05 + 55)), (int(SCREEN_W*0.12 + (i-1)*120), int(SCREEN_H*0.08 + 55)), color_tuple, -1)
+                cv2.rectangle(rgb, (int(SCREEN_W * 0.1 + (i-1)*120), int(SCREEN_H*0.05 + 55)), (int(SCREEN_W*0.12 + (i-1)*120), int(SCREEN_H*0.08 + 55)), color_tuple, -1)
                 if cvui.iarea(int(SCREEN_W * 0.1 + (i-1)*120), int(SCREEN_H*0.05 + 55), int((SCREEN_W*0.12 + (i-1)*120) - (SCREEN_W * 0.1 + (i-1)*120)), int((SCREEN_H*0.08 + 55) - (SCREEN_H*0.05 + 55))) == cvui.CLICK:
                     selectedC = i
 
-         if cvui.button(frame, btn_x, btn1_y, 'Close Menu'):
+         if cvui.button(rgb, btn_x, btn1_y, 'Close Menu'):
               isMenuClosed = True
 
-         if cvui.button(frame, btn_x + 40, btn1_y - 35, 'Exit'):
+         if cvui.button(rgb, btn_x + 40, btn1_y - 35, 'Exit'):
               break
          
-         if cvui.button(frame, btn_x - 90, btn1_y - 35, 'Reset'):
-              break
+         if cvui.button(rgb, btn_x - 90, btn1_y - 35, 'Reset'):
+              canvas=frame.copy()*0
     
     if isScanning: #creation of the rectangle of the scanning area
-       cv2.rectangle(frame, (int(SCREEN_W * 0.78), int(SCREEN_H * 0.5)),(int(SCREEN_W * 0.92), int(SCREEN_H * 0.9)), (0,255,0), 5)
+       cv2.rectangle(rgb, (int(SCREEN_W * 0.78), int(SCREEN_H * 0.5)),(int(SCREEN_W * 0.92), int(SCREEN_H * 0.9)), (0,255,0), 5)
 
     result=landmarker.detect(mp_Image)
     if result.hand_landmarks: #if the AI sucessfully detected at least one hand, it runs this if statement
@@ -166,7 +171,7 @@ while True:
             finger_count=count_finger(hand_landmarks,hand_label) #the number of fingers
             
 
-            h,w,c= frame.shape # height,width and color channel 
+            h,w,c= rgb.shape # height,width and color channel 
             
             index_tip=hand_landmarks[8]
             middle_tip=hand_landmarks[12]
@@ -175,22 +180,40 @@ while True:
         mx= int(middle_tip.x * w)
         my=int(middle_tip.y*h)
         if selectedC != -1 and selectedC < len(scannedColors):
-            cv2.circle(frame,(cx,cy),8,scannedColors[selectedC],-1) #Drawing the circles on the fingertips with the color that's currently selected to be used for painting.
-            cv2.circle(frame,(mx,my),8,scannedColors[selectedC],-1)
+            cv2.circle(rgb,(cx,cy),8,scannedColors[selectedC],-1) #Drawing the circles on the fingertips with the color that's currently selected to be used for painting.
+            cv2.circle(rgb,(mx,my),8,scannedColors[selectedC],-1)
         else:
-            cv2.circle(frame,(cx,cy),8,(124,200,5),-1)#Draw circles in the handlandmarks with coordinates (cx,cy)
-            cv2.circle(frame,(mx,my),8,(124,200,5),-1)#Draw circlese in the handlandmarks with coordinates (mx,my)
+            cv2.circle(rgb,(cx,cy),8,(5,200,124),-1)#Draw circles in the handlandmarks with coordinates (cx,cy)
+            cv2.circle(rgb,(mx,my),8,(5,200,124),-1)#Draw circles in the handlandmarks with coordinates (mx,my)
         #cv2.putText(frame,f'Fingers:{finger_count}',(10,30),cv2.FONT_HERSHEY_DUPLEX,1,(23,35,255),2)
 
         warning_msg=check_hand(hand_landmarks,hand_label)
 
         if warning_msg:
-             cv2.putText(frame,warning_msg,(10,30),cv2.FONT_HERSHEY_DUPLEX,1,(23,35,255),2)
+             cv2.putText(rgb,warning_msg,(10,h-15),cv2.FONT_HERSHEY_DUPLEX,1,(255,35,23),2)
         else:
-             cv2.putText(frame,f'Fingers:{finger_count}',(10,30),cv2.FONT_HERSHEY_DUPLEX,1,(23,35,255),2)
+             cv2.putText(rgb,f'Fingers:{finger_count}',(10,h-15),cv2.FONT_HERSHEY_DUPLEX,1,(255,35,23),2)
+
+        #if finger_count==1 and hand_landmarks[8].y < hand_landmarks[6].y:
+        if hand_landmarks[12].y > hand_landmarks[10].y and hand_landmarks[8].y < hand_landmarks[6].y: #improved 'if' case for finger tracking while painting
+            if len(scannedColors) > 0:
+                if previous_x is None:
+                    previous_x,previous_y =cx,cy
+                
+                if selectedC != -1:
+                    paintColor = scannedColors[selectedC]
+                    cv2.line(canvas,(previous_x,previous_y),(cx,cy),paintColor,thickness=17,lineType=cv2.LINE_AA)
+                
+                previous_x,previous_y=cx,cy
+            else:
+                previous_x,previous_y=None,None
+    
+    rgb=cv2.add(rgb,canvas)
+
+    bgr_frame=cv2.cvtColor(rgb,cv2.COLOR_RGB2BGR)
     
     cvui.update()
-    cv2.imshow(windowName,frame)
+    cv2.imshow(windowName,bgr_frame)
     if cv2.waitKey(1)==ord('q'):
         break 
 
